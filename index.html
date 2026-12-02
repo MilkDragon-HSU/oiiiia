@@ -1,0 +1,2064 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OFFSET｜日常失誤偏移實驗室 — 互動小遊戲</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Grotesk:ital,wght@0,500;0,700;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --orange: #FF5E1E;
+      --orange-soft: #FF8C5A;
+      --blue: #2832FF;
+      --pink: #FF6CA8;
+      --yellow: #FFEE63;
+      --cyan: #57F2FF;
+      --terra: #9E4A24;
+      --ink: #2A2422;
+      --bg: #FFFFFF;
+    }
+
+    * {
+      box-sizing: border-box;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', 'Inter', sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      overflow-x: hidden;
+      transition: background-color 0.35s ease;
+    }
+
+    body.offset-active {
+      background-color: #FCFBFD;
+    }
+
+    .font-display {
+      font-family: 'Space Grotesk', 'Noto Sans TC', sans-serif;
+    }
+
+    /* PDF Page 1 同款：動態模糊斜體 OFFSET 主視覺字 */
+    .offset-wordmark {
+      font-family: 'Space Grotesk', sans-serif;
+      font-style: italic;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      color: var(--orange);
+      position: relative;
+      display: inline-block;
+      line-height: 0.92;
+    }
+    .offset-wordmark::before {
+      content: attr(data-text);
+      position: absolute;
+      inset: 0;
+      color: var(--orange);
+      opacity: 0.42;
+      filter: blur(4px);
+      transform: translateX(-8px);
+      pointer-events: none;
+    }
+
+    /* PDF Page 3 同款：極簡橘色細框膠囊標籤 */
+    .pill-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid var(--orange);
+      color: var(--blue);
+      border-radius: 9999px;
+      padding: 0.3rem 1.1rem;
+      font-weight: 500;
+      background: #FFFFFF;
+      transition: all 0.22s ease;
+    }
+    .pill-outline:hover,
+    .pill-outline.active {
+      background: var(--orange);
+      color: #FFFFFF;
+    }
+
+    /* PDF Page 5 同款：切角漸層卡片 + 右上方細線錯位外框 */
+    .chamfer-offset-card {
+      position: relative;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .chamfer-offset-card .card-wireframe {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      bottom: 0;
+      left: 0;
+      width: calc(100% - 12px);
+      height: calc(100% - 12px);
+      transform: translate(12px, -12px);
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 0;
+    }
+    .chamfer-offset-card .card-fill {
+      position: relative;
+      clip-path: polygon(0 0, 62% 0, 86% 24%, 100% 100%, 0 100%);
+    }
+    body.offset-active .chamfer-offset-card .card-wireframe {
+      transform: translate(20px, -16px);
+    }
+    .chamfer-offset-card:hover {
+      transform: translate(-3px, 3px);
+    }
+    .chamfer-offset-card:hover .card-wireframe {
+      transform: translate(18px, -14px);
+    }
+
+    /* 細線位移模式（全域 OFFSET 啟動時） */
+    .offset-shiftable {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+    }
+    body.offset-active .offset-shiftable {
+      box-shadow: 10px -10px 0 rgba(40, 50, 255, 0.12), -8px 8px 0 rgba(255, 94, 30, 0.12);
+    }
+
+    /* PDF Page 6 同款：01-04 圓角細線翻轉卡 */
+    .flip-card {
+      perspective: 1100px;
+      height: 136px;
+      cursor: pointer;
+    }
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-card:hover .flip-card-inner,
+    .flip-card.flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 14px;
+      background: #FFFFFF;
+      padding: 0.9rem 1.15rem 0.9rem 2.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .flip-back {
+      transform: rotateY(180deg);
+      padding: 0.9rem 1.15rem;
+    }
+
+    /* PDF Page 14 同款：柔光漸層方塊 */
+    .glow-square-cyan {
+      background: radial-gradient(circle at 55% 55%, #FFFFFF 12%, #9CF9FF 48%, #52F3FF 100%);
+    }
+    .glow-square-yellow {
+      background: radial-gradient(circle at 55% 55%, #FFFFFF 12%, #FAFF99 48%, #F4FF57 100%);
+    }
+    .glow-square-pink {
+      background: radial-gradient(circle at 55% 55%, #FFFFFF 14%, #FFC2C9 52%, #FFA3AC 100%);
+    }
+
+    /* PDF Page 15 同款：柔焦發光黃粉對話框 */
+    .glow-speech-bubble {
+      background: radial-gradient(circle at 54% 48%, #FF9FB0 0%, #FFD675 45%, #FFEC5C 100%);
+      filter: drop-shadow(0 10px 24px rgba(255, 214, 117, 0.32));
+    }
+
+    /* 柔霧空氣感背景球 */
+    .airbrush-orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(85px);
+      opacity: 0.2;
+      pointer-events: none;
+      z-index: 0;
+      transition: transform 0.3s ease-out;
+    }
+
+    /* 角色與系統微動畫 */
+    @keyframes shakeSoft {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(-4px, 2px) rotate(-3deg); }
+      50% { transform: translate(4px, -2px) rotate(3deg); }
+      75% { transform: translate(-3px, -1px) rotate(-2deg); }
+    }
+    @keyframes spinSoft {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.08); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    @keyframes puffSoft {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.16); }
+      70% { transform: scale(0.94); }
+      100% { transform: scale(1); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes floatUpFade {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-28px) scale(1.12); }
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(440px) rotate(480deg); opacity: 0; }
+    }
+    .anim-float { animation: floatSlow 3.4s ease-in-out infinite; }
+    .anim-shake { animation: shakeSoft 0.45s ease-in-out; }
+    .anim-spin { animation: spinSoft 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+    .anim-puff { animation: puffSoft 0.5s ease-out; }
+    .float-feedback {
+      position: absolute;
+      pointer-events: none;
+      font-weight: 700;
+      animation: floatUpFade 0.65s ease-out forwards;
+      z-index: 30;
+    }
+
+    @keyframes bubblePop {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.22); opacity: 0.75; }
+      100% { transform: scale(0); opacity: 0; }
+    }
+    .bubble-popping {
+      animation: bubblePop 0.25s forwards;
+      pointer-events: none;
+    }
+
+    /* 柔順漸層滑桿 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      background: linear-gradient(90deg, #FFEE63, #FF5E1E, #2832FF);
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      border: 2px solid var(--orange);
+      cursor: grab;
+      box-shadow: 0 3px 10px rgba(255, 94, 30, 0.25);
+    }
+    input[type="range"]::-webkit-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(1.1);
+    }
+
+    /* 細線標註連接線 */
+    .leader-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+      background: var(--blue);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body class="bg-white selection:bg-[#FFEE63] selection:text-[#2832FF]">
+
+  <!-- 極輕柔背景光暈 -->
+  <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+    <div id="orb1" class="airbrush-orb w-96 h-96 bg-[#FF6CA8] -top-24 -left-24"></div>
+    <div id="orb2" class="airbrush-orb w-[28rem] h-[28rem] bg-[#FFEE63] top-1/3 -right-32"></div>
+    <div id="orb3" class="airbrush-orb w-80 h-80 bg-[#57F2FF] bottom-10 left-1/4"></div>
+    <div id="orb4" class="airbrush-orb w-72 h-72 bg-[#FF5E1E] bottom-24 right-1/4 opacity-15"></div>
+  </div>
+
+  <!-- 懸浮右下角：OFFSET 偏移視角開關 -->
+  <div class="fixed bottom-5 right-5 z-50">
+    <button id="offsetModeBtn" onclick="toggleOffsetMode()" class="bg-white/95 backdrop-blur text-[#2832FF] border border-[#2832FF]/60 hover:bg-[#2832FF] hover:text-white transition px-4 py-1.5 rounded-full text-xs font-bold cursor-pointer shadow-sm">
+      OFFSET 視角：關
+    </button>
+  </div>
+
+  <!-- 頂部極簡白底導覽列 -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-[#FF5E1E]/20">
+    <div class="max-w-6xl mx-auto px-5 h-15 py-3 flex items-center justify-between">
+      <a href="#top" class="flex items-center gap-3 group">
+        <span class="offset-wordmark text-2xl tracking-tight" data-text="OFFSET">OFFSET</span>
+        <span class="hidden sm:inline-block text-[11px] font-medium text-[#9E4A24] border-l border-[#FF5E1E]/35 pl-3">
+          日常失誤偏移實驗室
+        </span>
+      </a>
+
+      <nav class="flex items-center gap-2 sm:gap-5 text-xs sm:text-sm font-medium text-[#9E4A24]">
+        <a href="#game" class="text-[#FF5E1E] font-bold hover:text-[#2832FF] transition">互動遊戲</a>
+        <a href="#about" class="hover:text-[#FF5E1E] transition hidden sm:inline">專題概念</a>
+        <a href="#monsters" class="hover:text-[#FF5E1E] transition hidden sm:inline">怪獸圖鑑</a>
+        <a href="#wall" class="hover:text-[#FF5E1E] transition hidden md:inline">不完美樹洞</a>
+        <button id="soundToggleBtn" onclick="toggleSound()" title="切換合成音效" class="border border-[#FF5E1E]/40 text-[#9E4A24] hover:border-[#FF5E1E] hover:text-[#FF5E1E] rounded-full px-3 py-1 text-xs transition cursor-pointer">
+          音效：開
+        </button>
+        <button onclick="openBellModal()" title="每日接納不完美提醒" class="w-8 h-8 rounded-full border border-[#FF5E1E]/40 text-[#FF5E1E] hover:bg-[#FF5E1E] hover:text-white flex items-center justify-center text-xs transition cursor-pointer">
+          🔔
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="relative z-10 max-w-6xl mx-auto px-5 pt-8 pb-24 space-y-20">
+
+    <!-- ==================== 01. 精簡主視覺引言 ＋ 核心主打互動遊戲（全站最大主角） ==================== -->
+    <section id="game" class="scroll-mt-20 space-y-8">
+      <!-- 精簡高識別度 P.1 主視覺標頭 -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#FF5E1E]/20 pb-6">
+        <div class="space-y-2">
+          <div class="flex items-center gap-3">
+            <span class="offset-wordmark text-4xl sm:text-5xl md:text-6xl" data-text="OFFSET">OFFSET</span>
+            <span class="offset-wordmark text-4xl sm:text-5xl md:text-6xl opacity-75 translate-y-1" data-text="OFFSET">OFFSET</span>
+          </div>
+          <p class="text-xs sm:text-sm font-medium text-[#9E4A24] tracking-wide">
+            角色 IP × 視覺設計 × 互動體驗 — 偏離預設，用遊戲重新觀看日常中的小失誤
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <span class="pill-outline text-xs">全 5 關互動體驗</span>
+          <a href="#monsters" class="text-xs font-medium text-[#9E4A24] hover:text-[#2832FF] underline">查看怪獸圖鑑</a>
+        </div>
+      </div>
+
+      <!-- 主遊戲舞台外框（移除電腦選取方塊，改用柔和圓角白底＋橘藍細線設計） -->
+      <div class="rounded-3xl border border-[#FF5E1E]/35 bg-white shadow-[0_18px_50px_rgba(255,94,30,0.06)] overflow-hidden offset-shiftable">
+        <!-- 頂部極簡控制台（保留 P.16 圓點連線路徑） -->
+        <div class="border-b border-[#FF5E1E]/15 px-6 py-4 flex flex-wrap items-center justify-between gap-4 bg-white">
+          <div class="flex items-center gap-3">
+            <span class="text-sm sm:text-base font-black text-[#FF5E1E]">《OFFSET 大腦偏移大作戰》</span>
+            <div id="stageDots" class="hidden sm:flex items-center gap-1 text-[11px] font-display font-bold ml-2">
+              <span class="w-5 h-5 rounded-full border border-[#2832FF]/60 flex items-center justify-center transition text-[10px]" data-dot="1">1</span>
+              <span class="w-4 h-[1px] bg-[#2832FF]/30"></span>
+              <span class="w-5 h-5 rounded-full border border-[#2832FF]/60 flex items-center justify-center transition text-[10px]" data-dot="2">2</span>
+              <span class="w-4 h-[1px] bg-[#2832FF]/30"></span>
+              <span class="w-5 h-5 rounded-full border border-[#2832FF]/60 flex items-center justify-center transition text-[10px]" data-dot="3">3</span>
+              <span class="w-4 h-[1px] bg-[#2832FF]/30"></span>
+              <span class="w-5 h-5 rounded-full border border-[#2832FF]/60 flex items-center justify-center transition text-[10px]" data-dot="4">4</span>
+              <span class="w-4 h-[1px] bg-[#2832FF]/30"></span>
+              <span class="w-5 h-5 rounded-full border border-[#2832FF]/60 flex items-center justify-center transition text-[10px]" data-dot="5">5</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4 text-xs font-medium">
+            <div class="flex items-center gap-2">
+              <span class="text-[#9E4A24]">今日焦慮度</span>
+              <div class="w-24 sm:w-32 h-2 bg-[#FFF1EB] border border-[#FF5E1E]/30 rounded-full overflow-hidden">
+                <div id="stressBar" class="h-full bg-gradient-to-r from-[#57F2FF] via-[#FFEE63] to-[#FF5E1E] transition-all duration-300" style="width: 85%;"></div>
+              </div>
+              <span id="stressText" class="font-display font-bold text-[#FF5E1E]">85%</span>
+            </div>
+
+            <span id="stageBadge" class="rounded-full border border-[#2832FF]/50 text-[#2832FF] px-3 py-0.5 font-display font-bold">READY</span>
+
+            <button id="gameResetBtn" onclick="resetGame()" class="hidden text-xs text-[#9E4A24] hover:text-[#FF5E1E] underline cursor-pointer">
+              ↺ 重新開始
+            </button>
+          </div>
+        </div>
+
+        <!-- 主遊戲純白舞台 -->
+        <div id="gameStage" class="relative min-h-[500px] sm:min-h-[540px] p-6 sm:p-10 flex flex-col justify-center items-center overflow-hidden bg-white">
+          <!-- 內容由 JS 動態渲染 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 02. 精簡版：專題概念與失誤轉化 ==================== -->
+    <section id="about" class="space-y-12 pt-4">
+      <!-- P.4 精簡雙欄 + P.15 柔光對話氣泡 -->
+      <div class="grid lg:grid-cols-12 gap-8 items-center border-t border-b border-[#FF5E1E]/20 py-8">
+        <div class="lg:col-span-6 lg:border-r lg:border-[#FF5E1E]/60 lg:pr-8 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-2xl sm:text-3xl font-black text-[#FF5E1E]">完美一天裡的不完美</h2>
+            <span id="heroStatusBadge" class="text-[11px] font-medium border border-[#2832FF]/50 text-[#2832FF] rounded-full px-3 py-0.5">
+              偵測到日常小失誤
+            </span>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4 pt-1">
+            <div>
+              <span class="font-display font-bold text-xl text-[#2832FF]">OFF</span>
+              <span class="text-xs font-bold text-[#2832FF] ml-1.5">離開原位・偏離</span>
+              <p class="text-xs text-[#9E4A24] leading-relaxed mt-1">
+                離開原本習慣的自責思考位置，不再被第一時間的情緒困住。
+              </p>
+            </div>
+            <div>
+              <span class="font-display font-bold text-xl text-[#FF5E1E]">SET</span>
+              <span class="text-xs font-bold text-[#FF5E1E] ml-1.5">放置・重新定位</span>
+              <p class="text-xs text-[#9E4A24] leading-relaxed mt-1">
+                重新設定你看待失誤與自己的方式，把尷尬轉化成理解。
+              </p>
+            </div>
+          </div>
+          <div class="pt-1">
+            <button onclick="triggerHeroShift()" class="pill-outline text-xs cursor-pointer">
+              點擊測試：把這句失誤偏移視角 ✨
+            </button>
+          </div>
+        </div>
+
+        <!-- P.15 柔光黃粉對話氣泡 -->
+        <div class="lg:col-span-6 lg:pl-4 flex flex-col items-center">
+          <div id="heroChatBox" class="w-full max-w-md transition-all duration-300">
+            <div class="glow-speech-bubble rounded-[28px] p-5 sm:p-6 relative">
+              <div class="flex items-center justify-between text-[11px] font-bold text-[#9E4A24] mb-1.5">
+                <span>剛傳出的訊息（已超過收回時間）</span>
+                <span class="font-display text-[#2832FF]">OFFSET</span>
+              </div>
+              <p id="typingText" class="text-base sm:text-lg font-bold text-[#2A2422] min-h-[2rem]">「對不起，我剛才好像說錯話了……」</p>
+              <div id="heroAlertTag" class="mt-2.5 inline-block text-[11px] font-medium bg-white/85 text-[#9E4A24] rounded-full px-3 py-0.5">
+                警告：大腦正在重播這句話第 47 遍
+              </div>
+              <div class="w-5 h-5 bg-[#FFE169] rotate-45 absolute -bottom-2.5 left-12"></div>
+            </div>
+            <div class="mt-4 h-2.5 w-full rounded-full opacity-80" style="background: linear-gradient(90deg, #FFE866, #FFC67D, #FFE866);"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P.2 精簡橫列（無電腦選取方塊，改為乾淨膠囊標籤） + P.6 精簡 4 欄翻轉卡 -->
+      <div class="space-y-8">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <h3 class="text-xl sm:text-2xl font-black text-[#FF5E1E] flex items-center gap-2">
+            <span>你有這種</span>
+            <span class="text-[#2832FF] text-2xl sm:text-3xl -rotate-6 inline-block">時刻？</span>
+            <span>過嗎？</span>
+          </h3>
+          <div class="flex flex-wrap justify-center gap-2 text-xs">
+            <span class="rounded-full border border-[#FF59A8] text-[#FF59A8] px-3 py-1">打錯字</span>
+            <span class="rounded-full border border-[#F29F29] text-[#F29F29] px-3 py-1">說錯話</span>
+            <span class="rounded-full border border-[#FF5E1E] text-[#FF5E1E] px-3 py-1">不如預期的小事</span>
+            <span class="rounded-full border border-[#2832FF] text-[#2832FF] px-3 py-1">過度在意某些事</span>
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 pl-3">
+          <div class="flip-card" onclick="flipPainCard(this)">
+            <div class="flip-card-inner">
+              <div class="flip-face border border-[#F9A842]">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#FBC87B] to-[#F59731] text-white font-display font-bold text-base flex items-center justify-center absolute -left-4 top-1/2 -translate-y-1/2 shadow-sm">01</div>
+                <span class="text-xs font-bold text-[#2832FF]">自我否定</span>
+                <p class="text-xs text-[#9E4A24] mt-1 leading-relaxed">一次失誤，就否定自己原本的能力與努力。</p>
+              </div>
+              <div class="flip-face flip-back border border-[#F9A842] bg-[#FFF8EE]">
+                <span class="text-[11px] font-display font-bold text-[#FF5E1E]">OFFSET 01</span>
+                <p class="font-bold text-xs text-[#2A2422] mt-1">這只是單一事件，不代表你的全部能力！</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flip-card" onclick="flipPainCard(this)">
+            <div class="flip-card-inner">
+              <div class="flip-face border border-[#FF75B5]">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#FFB0D6] to-[#FF66A8] text-white font-display font-bold text-base flex items-center justify-center absolute -left-4 top-1/2 -translate-y-1/2 shadow-sm">02</div>
+                <span class="text-xs font-bold text-[#2832FF]">害怕失敗</span>
+                <p class="text-xs text-[#9E4A24] mt-1 leading-relaxed">因為擔心做不好，而不敢嘗試或開始。</p>
+              </div>
+              <div class="flip-face flip-back border border-[#FF75B5] bg-[#FFF4F9]">
+                <span class="text-[11px] font-display font-bold text-[#FF5E1E]">OFFSET 02</span>
+                <p class="font-bold text-xs text-[#2A2422] mt-1">允許自己先做出「偏移草稿版」吧！</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flip-card" onclick="flipPainCard(this)">
+            <div class="flip-card-inner">
+              <div class="flip-face border border-[#FCE07B]">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#FFF1AF] to-[#FAD35A] text-white font-display font-bold text-base flex items-center justify-center absolute -left-4 top-1/2 -translate-y-1/2 shadow-sm">03</div>
+                <span class="text-xs font-bold text-[#2832FF]">放大錯誤</span>
+                <p class="text-xs text-[#9E4A24] mt-1 leading-relaxed">把一次小失誤看得很嚴重，忽略未必那麼糟。</p>
+              </div>
+              <div class="flip-face flip-back border border-[#FCE07B] bg-[#FFFCF0]">
+                <span class="text-[11px] font-display font-bold text-[#2832FF]">OFFSET 03</span>
+                <p class="font-bold text-xs text-[#2A2422] mt-1">鏡頭拉遠，大家都在忙自己的事，沒人在意！</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flip-card" onclick="flipPainCard(this)">
+            <div class="flip-card-inner">
+              <div class="flip-face border border-[#2832FF]">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#6470FF] to-[#2832FF] text-white font-display font-bold text-base flex items-center justify-center absolute -left-4 top-1/2 -translate-y-1/2 shadow-sm">04</div>
+                <span class="text-xs font-bold text-[#2832FF]">忽略進步</span>
+                <p class="text-xs text-[#9E4A24] mt-1 leading-relaxed">只注意不足之處，忽略優點與已完成的進度。</p>
+              </div>
+              <div class="flip-face flip-back border border-[#2832FF] bg-[#F5F7FF]">
+                <span class="text-[11px] font-display font-bold text-[#2832FF]">OFFSET 04</span>
+                <p class="font-bold text-xs text-[#2A2422] mt-1">看看已經走完的 99% 進度條，你超棒！</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 03. 精簡版：角色 IP 怪獸圖鑑 ==================== -->
+    <section id="monsters" class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#FF5E1E]/20 pb-4">
+        <div>
+          <span class="text-xs font-display font-bold text-[#2832FF] tracking-widest">CHARACTER IP</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-[#FF5E1E] mt-0.5">失誤怪獸收容所</h2>
+          <p class="text-xs text-[#9E4A24] mt-0.5">用外型、表情與故事呈現不同的不完美狀態（點擊角色觸發反應）</p>
+        </div>
+
+        <div class="flex flex-wrap gap-2 text-xs" id="monsterFilters">
+          <button onclick="filterMonsters('all', this)" class="filter-btn pill-outline active cursor-pointer">全部 (7)</button>
+          <button onclick="filterMonsters('brain', this)" class="filter-btn pill-outline cursor-pointer">腦內小劇場</button>
+          <button onclick="filterMonsters('social', this)" class="filter-btn pill-outline cursor-pointer">社交尷尬症</button>
+          <button onclick="filterMonsters('hold', this)" class="filter-btn pill-outline cursor-pointer">自我克制派</button>
+        </div>
+      </div>
+
+      <div id="monsterGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <!-- 由 JS 動態渲染 -->
+      </div>
+    </section>
+
+    <!-- ==================== 04. 精簡版：不完美樹洞 ==================== -->
+    <section id="wall" class="space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="text-xs font-display font-bold text-[#2832FF] tracking-widest">OFFSET WALL</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-[#FF5E1E] mt-0.5">不完美樹洞｜丟進失誤抵銷它</h2>
+          <p class="text-xs text-[#9E4A24] mt-0.5">寫下今天發生的小失誤（限 38 字），讓大家陪你一起把它抵銷掉</p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="copyGameLink()" class="pill-outline text-xs cursor-pointer">
+            複製測驗分享文案
+          </button>
+          <button onclick="openBellModal()" class="bg-[#2832FF] hover:bg-[#FF5E1E] text-white rounded-full px-4 py-1.5 text-xs font-bold transition cursor-pointer">
+            每日提醒
+          </button>
+        </div>
+      </div>
+
+      <!-- 乾淨圓角表單（無電腦選取方塊） -->
+      <form onsubmit="addStickyNote(event)" class="rounded-2xl border border-[#FF5E1E]/30 bg-white p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+        <div class="md:col-span-3 flex items-center gap-2">
+          <span class="text-xs font-bold text-[#2832FF] whitespace-nowrap">角色：</span>
+          <select id="noteMonster" class="w-full rounded-full border border-[#2832FF]/40 px-3 py-1.5 text-xs font-medium text-[#2A2422] bg-white focus:outline-none focus:border-[#2832FF]">
+            <option value="ear">👂 大耳複讀機</option>
+            <option value="swirl">🌀 漩渦大腦袋</option>
+            <option value="tongue">🎀 打結舌頭怪</option>
+            <option value="eyes">👀 飄移大小眼</option>
+            <option value="afro">💥 驚嚇爆炸頭</option>
+            <option value="puffer">🐡 憋話河豚君</option>
+            <option value="cover">🙊 捂嘴後悔獸</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-2 flex items-center gap-2">
+          <span class="text-xs font-bold text-[#9E4A24] whitespace-nowrap">色塊：</span>
+          <div class="flex gap-1.5" id="colorPicker">
+            <button type="button" data-color="pink" onclick="selectNoteColor(this)" class="w-5 h-5 rounded-full bg-[#F597A5] border border-[#FF5E1E] ring-2 ring-[#2832FF] cursor-pointer"></button>
+            <button type="button" data-color="orange" onclick="selectNoteColor(this)" class="w-5 h-5 rounded-full bg-[#FF7B47] border border-[#FF5E1E] cursor-pointer"></button>
+            <button type="button" data-color="yellow" onclick="selectNoteColor(this)" class="w-5 h-5 rounded-full bg-[#FCE07B] border border-[#F29F29] cursor-pointer"></button>
+            <button type="button" data-color="cyan" onclick="selectNoteColor(this)" class="w-5 h-5 rounded-full bg-[#75E8F5] border border-[#2832FF] cursor-pointer"></button>
+          </div>
+        </div>
+
+        <div class="md:col-span-5 relative">
+          <input id="noteInput" type="text" maxlength="38" required oninput="updateNoteCharCount(this)" placeholder="例：剛剛跟超商店員說「謝謝你愛你」……" class="w-full rounded-full border border-[#FF5E1E]/40 px-4 pr-12 py-1.5 text-sm text-[#2A2422] focus:outline-none focus:border-[#FF5E1E]" />
+          <span id="noteCharCount" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] font-display text-[#9E4A24]/70">0/38</span>
+        </div>
+
+        <div class="md:col-span-2">
+          <button type="submit" class="w-full bg-[#FF5E1E] hover:bg-[#2832FF] text-white rounded-full py-2 px-3 text-xs sm:text-sm font-bold transition cursor-pointer">
+            丟進樹洞 ➔
+          </button>
+        </div>
+      </form>
+
+      <div id="stickyWall" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-1">
+        <!-- 由 JS 渲染 -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 呼應 P.1 的乾淨居中頁尾 -->
+  <footer class="border-t border-[#FF5E1E]/20 bg-white py-8 text-center space-y-1.5">
+    <div class="offset-wordmark text-2xl" data-text="OFFSET">OFFSET</div>
+    <p class="text-xs font-medium text-[#9E4A24]">偏離預設，重新觀看你的不完美日常</p>
+  </footer>
+
+  <!-- 小鈴鐺趣味彈窗（乾淨圓角白底，無選取方塊） -->
+  <div id="bellModal" class="fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px] hidden items-center justify-center p-4" onclick="if(event.target===this) closeBellModal()">
+    <div class="bg-white rounded-3xl border border-[#FF5E1E]/40 max-w-sm w-full p-7 text-center space-y-4 shadow-xl relative">
+      <button onclick="closeBellModal()" class="absolute top-3.5 right-3.5 w-7 h-7 rounded-full border border-[#FF5E1E]/30 text-[#9E4A24] text-xs hover:bg-[#FF5E1E] hover:text-white transition cursor-pointer">✕</button>
+      <div class="text-xs font-display font-bold text-[#2832FF] tracking-widest">DAILY REMINDER</div>
+      <h3 class="text-xl font-black text-[#FF5E1E]">已開啟「接納不完美」提醒</h3>
+      <p id="bellDailyQuote" class="text-sm text-[#9E4A24] leading-relaxed">
+        今天也允許自己有一點點小偏移吧。打錯字沒關係、說錯話也沒關係，那些都是你真實活著的證明。
+      </p>
+      <button onclick="closeBellModal()" class="w-full bg-[#2832FF] hover:bg-[#FF5E1E] text-white rounded-full py-2.5 text-sm font-bold transition cursor-pointer">
+        收到，放過自己一馬！
+      </button>
+    </div>
+  </div>
+
+  <!-- P.14 同款系列海報互動預覽彈窗（乾淨圓角，無選取方塊） -->
+  <div id="posterModal" class="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px] hidden items-center justify-center p-4" onclick="if(event.target===this) closePosterModal()">
+    <div class="bg-white rounded-3xl border border-[#FF5E1E]/35 max-w-md w-full p-6 space-y-4 shadow-xl relative">
+      <button onclick="closePosterModal()" class="absolute top-3.5 right-3.5 w-7 h-7 rounded-full border border-[#FF5E1E]/30 text-[#9E4A24] text-xs bg-white hover:bg-[#FF5E1E] hover:text-white transition cursor-pointer z-20">✕</button>
+      <div id="posterPreviewBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast 通知氣泡 -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-[#2832FF] text-white px-5 py-2 rounded-full text-xs sm:text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-300">
+    提示訊息
+  </div>
+
+  <!-- 隱藏的 Canvas 用於生成 9:16 專屬角色鑑定證 PNG -->
+  <canvas id="certCanvas" width="720" height="1280" class="hidden"></canvas>
+
+  <script>
+    /* ==================== 0. Web Audio 合成音效系統 ==================== */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('soundToggleBtn');
+      btn.textContent = soundEnabled ? '音效：開' : '音效：關';
+      btn.classList.toggle('text-[#2832FF]', !soundEnabled);
+      if (soundEnabled) sfx('click');
+    }
+
+    function sfx(type = 'click') {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (type === 'click') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      } else if (type === 'pop') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(380, now);
+        osc.frequency.exponentialRampToValueAtTime(980, now + 0.09);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.start(now);
+        osc.stop(now + 0.11);
+      } else if (type === 'boing') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(480, now + 0.14);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      } else if (type === 'powerup') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.setValueAtTime(554, now + 0.07);
+        osc.frequency.setValueAtTime(659, now + 0.14);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      } else if (type === 'win') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'triangle';
+          o.connect(g);
+          g.connect(ctx.destination);
+          o.frequency.setValueAtTime(freq, now + i * 0.08);
+          g.gain.setValueAtTime(0.08, now + i * 0.08);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.22);
+          o.start(now + i * 0.08);
+          o.stop(now + i * 0.08 + 0.22);
+        });
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /* ==================== 1. 手繪草稿感 SVG 怪獸資料庫 ==================== */
+    const MONSTERS = [
+      {
+        id: 'ear',
+        name: '大耳複讀機',
+        category: 'brain',
+        catLabel: '腦內小劇場',
+        color: '#FF6CA8',
+        glowClass: 'glow-square-pink',
+        tagline: '講錯話，同一句話在腦袋重複 100 遍，發條線收不回來。',
+        actionLabel: '重播尷尬語音',
+        bubbleText: '「剛才那句好怪…」',
+        animClass: 'anim-shake',
+        reaction: '你很容易在事後反覆重播自己的表現，把一句無心的話無限放大檢視。',
+        prescription: '錄音帶該按停止鍵了！別人早就忘了那句話，只有你還在單曲循環。',
+        svg: `<svg viewBox="0 0 140 120" class="w-28 h-24 mx-auto">
+          <ellipse cx="26" cy="54" rx="20" ry="24" fill="#fff" stroke="#283278" stroke-width="2.6"/>
+          <path d="M22 44 C14 48, 16 62, 26 60" fill="none" stroke="#283278" stroke-width="2.2" stroke-linecap="round"/>
+          <ellipse cx="114" cy="54" rx="20" ry="24" fill="#fff" stroke="#283278" stroke-width="2.6"/>
+          <path d="M118 44 C126 48, 124 62, 114 60" fill="none" stroke="#283278" stroke-width="2.2" stroke-linecap="round"/>
+          <rect x="44" y="30" width="52" height="52" rx="14" fill="#fff" stroke="#283278" stroke-width="2.6"/>
+          <circle cx="59" cy="50" r="7" fill="#fff" stroke="#283278" stroke-width="2.2"/>
+          <path d="M55 46 L63 54 M63 46 L55 54" stroke="#283278" stroke-width="2"/>
+          <circle cx="81" cy="50" r="7" fill="#fff" stroke="#283278" stroke-width="2.2"/>
+          <path d="M77 46 L85 54 M85 46 L77 54" stroke="#283278" stroke-width="2"/>
+          <circle cx="70" cy="67" r="2.2" fill="#283278"/>
+          <path d="M58 82 L58 104 L46 108 M82 82 L82 104 L94 108" fill="none" stroke="#283278" stroke-width="2.6" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'swirl',
+        name: '漩渦大腦袋',
+        category: 'brain',
+        catLabel: '腦內小劇場',
+        color: '#57F2FF',
+        glowClass: 'glow-square-cyan',
+        tagline: '思考卡住繞在同個問題，一直想各種還未發生過的事。',
+        actionLabel: '啟動腦補漩渦',
+        bubbleText: '「萬一…如果…」',
+        animClass: 'anim-spin',
+        reaction: '你習慣為還沒發生的事提前焦慮，一遇到小失誤就容易陷入自我否定漩渦。',
+        prescription: '把視角往旁邊移動 5 公分——那些你腦補的災難，99% 都不會發生！',
+        svg: `<svg viewBox="0 0 140 120" class="w-28 h-24 mx-auto">
+          <path d="M70 12 C48 12, 42 36, 42 56 C42 78, 54 88, 70 88 C86 88, 98 78, 98 56 C98 38, 86 28, 74 26 C80 18, 78 12, 70 12 Z" fill="#fff" stroke="#232328" stroke-width="2.6" stroke-linejoin="round"/>
+          <ellipse cx="58" cy="56" rx="7" ry="11" fill="#fff" stroke="#232328" stroke-width="2.2"/>
+          <path d="M58 51 C61 51, 61 61, 56 61 C54 61, 54 54, 58 55" fill="none" stroke="#232328" stroke-width="1.8"/>
+          <ellipse cx="82" cy="56" rx="7" ry="11" fill="#fff" stroke="#232328" stroke-width="2.2"/>
+          <path d="M82 51 C85 51, 85 61, 80 61 C78 61, 78 54, 82 55" fill="none" stroke="#232328" stroke-width="1.8"/>
+          <path d="M65 75 L75 75 M70 72 L70 78" stroke="#232328" stroke-width="2"/>
+          <path d="M60 88 L60 108 L48 108 M80 88 L80 108 L92 108" fill="none" stroke="#232328" stroke-width="2.6" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'tongue',
+        name: '打結舌頭怪',
+        category: 'social',
+        catLabel: '社交尷尬症',
+        color: '#FF5E1E',
+        glowClass: 'glow-square-pink',
+        tagline: '越說越亂，所以舌頭打結；想說的話收不回來。',
+        actionLabel: '幫牠解開舌頭',
+        bubbleText: '「唔唔唔—！」',
+        animClass: 'anim-shake',
+        reaction: '你太在乎別人的眼光，一緊張就想做到 100 分，反而讓自己手忙腳亂。',
+        prescription: '講話打結也是一種節奏感！深呼吸，慢慢說，沒人在幫你打分數。',
+        svg: `<svg viewBox="0 0 140 120" class="w-28 h-24 mx-auto">
+          <path d="M44 46 C40 24, 96 24, 96 46 C108 52, 106 78, 92 84 L48 84 C34 78, 32 52, 44 46 Z" fill="#fff" stroke="#232328" stroke-width="2.6"/>
+          <circle cx="58" cy="46" r="6.5" fill="#fff" stroke="#232328" stroke-width="2.2"/>
+          <circle cx="59" cy="46" r="2" fill="#232328"/>
+          <circle cx="82" cy="46" r="6.5" fill="#fff" stroke="#232328" stroke-width="2.2"/>
+          <circle cx="81" cy="46" r="2" fill="#232328"/>
+          <path d="M56 62 L84 62" stroke="#232328" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M67 62 L67 74 C56 72, 56 86, 67 84 C78 86, 78 72, 67 74 L67 96 C67 102, 75 102, 75 95 L73 62" fill="#fff" stroke="#232328" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M54 84 L54 106 L44 106 M86 84 L86 106 L96 106" fill="none" stroke="#232328" stroke-width="2.6" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'eyes',
+        name: '飄移大小眼',
+        category: 'social',
+        catLabel: '社交尷尬症',
+        color: '#FFEE63',
+        glowClass: 'glow-square-yellow',
+        tagline: '說錯話不敢直視對方眼睛，只能變成大小眼或咪咪眼。',
+        actionLabel: '啟動眼神迴避',
+        bubbleText: '「當作沒看到我…」',
+        animClass: 'anim-puff',
+        reaction: '遇到尷尬瞬間你只想立刻隱形，習慣用逃避來抵銷內心的不安。',
+        prescription: '其實大家都忙著看手機，沒有人在用放大鏡看你！抬頭挺胸走過去吧。',
+        svg: `<svg viewBox="0 0 140 120" class="w-28 h-24 mx-auto">
+          <path d="M32 62 C32 38, 108 38, 108 62 C108 82, 32 82, 32 62 Z" fill="#fff" stroke="#283278" stroke-width="2.6"/>
+          <circle cx="56" cy="58" r="11" fill="#fff" stroke="#283278" stroke-width="2.4"/>
+          <circle cx="52" cy="55" r="4.5" fill="#283278"/>
+          <circle cx="86" cy="61" r="6" fill="#fff" stroke="#283278" stroke-width="2.4"/>
+          <circle cx="88" cy="60" r="2.5" fill="#283278"/>
+          <path d="M64 72 L76 72" stroke="#283278" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M58 80 L58 102 L48 102 M82 80 L82 102 L92 102" fill="none" stroke="#283278" stroke-width="2.6" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'afro',
+        name: '驚嚇爆炸頭',
+        category: 'social',
+        catLabel: '社交尷尬症',
+        color: '#FF8C5A',
+        glowClass: 'glow-square-yellow',
+        tagline: '遇到突發小意外，嚇到理智線斷掉變爆炸頭！',
+        actionLabel: '觸發突發驚嚇',
+        bubbleText: '「完蛋按錯鍵了！！」',
+        animClass: 'anim-shake',
+        reaction: '你對突發小狀況特別敏感，一點點計畫外的「偏移」就會讓你理智線斷裂。',
+        prescription: '炸毛只是身體在幫你放電！深呼吸三秒，這點小意外完全難不倒你。',
+        svg: `<svg viewBox="0 0 140 120" class="w-28 h-24 mx-auto">
+          <path d="M46 34 C40 20, 58 14, 66 22 C74 12, 92 18, 90 32 C102 34, 100 48, 88 48 L52 48 C40 48, 38 36, 46 34 Z" fill="#fff" stroke="#283278" stroke-width="2.6"/>
+          <rect x="52" y="44" width="36" height="52" rx="16" fill="#fff" stroke="#283278" stroke-width="2.6"/>
+          <circle cx="62" cy="54" r="9" fill="#fff" stroke="#283278" stroke-width="2.2"/>
+          <circle cx="62" cy="54" r="2" fill="#283278"/>
+          <circle cx="78" cy="54" r="9" fill="#fff" stroke="#283278" stroke-width="2.2"/>
+          <circle cx="78" cy="54" r="2" fill="#283278"/>
+          <path d="M60 76 Q70 72 80 76" fill="none" stroke="#283278" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M96 52 Q100 58 96 62 Q92 58 96 52 Z" fill="#2832FF"/>
+        </svg>`
+      },
+      {
+        id: 'puffer',
+        name: '憋話河豚君',
+        category: 'hold',
+        catLabel: '自我克制派',
+        color: '#2832FF',
+        glowClass: 'glow-square-cyan',
+        tagline: '不敢講話、把話通通憋在心裡，臉頰氣鼓鼓。',
+        actionLabel: '戳戳鼓鼓臉頰',
+        bubbleText: '「算了沒關係啦…」',
+        animClass: 'anim-puff',
+        reaction: '為了避免犯錯，你選擇把真實想法通通憋在心裡，小心把自己氣成一顆球。',
+        prescription: '不需要當一個零失誤的完美機器人，偶爾把心裡話吐出來也沒關係！',
+        svg: `<svg viewBox="0 0 140 120" class="w-28 h-24 mx-auto">
+          <path d="M36 58 C26 42, 48 26, 70 28 C92 26, 114 42, 104 58 C114 74, 96 90, 70 88 C44 90, 26 74, 36 58 Z" fill="#fff" stroke="#232328" stroke-width="2.6"/>
+          <circle cx="60" cy="46" r="3.6" fill="#232328"/>
+          <circle cx="80" cy="46" r="3.6" fill="#232328"/>
+          <path d="M46 56 C40 60, 40 68, 46 70 M94 56 C100 60, 100 68, 94 70" fill="none" stroke="#232328" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M66 60 C72 58, 72 64, 67 64 C72 64, 72 70, 66 68" fill="none" stroke="#232328" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'cover',
+        name: '捂嘴後悔獸',
+        category: 'hold',
+        catLabel: '自我克制派',
+        color: '#FF6CA8',
+        glowClass: 'glow-square-pink',
+        tagline: '後悔講錯話，忍不住想伸手抓回自己的嘴巴。',
+        actionLabel: '試圖收回發言',
+        bubbleText: '「早知道不說了！！」',
+        animClass: 'anim-shake',
+        reaction: '每次說完話你總是在後悔「早知道不說了」，對自己太過嚴格。',
+        prescription: '說出去的話就像潑出去的水，不如把它變成一幅抽象畫，欣賞它的特別吧！',
+        svg: `<svg viewBox="0 0 140 120" class="w-28 h-24 mx-auto">
+          <rect x="44" y="24" width="52" height="66" rx="24" fill="#fff" stroke="#283278" stroke-width="2.6"/>
+          <path d="M54 42 L62 45 M86 42 L78 45" stroke="#283278" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="60" cy="49" r="2.8" fill="#283278"/>
+          <circle cx="80" cy="49" r="2.8" fill="#283278"/>
+          <path d="M36 66 C48 64, 62 62, 68 64 C66 70, 52 72, 40 74" fill="#fff" stroke="#283278" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M104 66 C92 64, 78 62, 72 64 C74 70, 88 72, 100 74" fill="#fff" stroke="#283278" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M58 90 L58 106 L48 106 M82 90 L82 106 L92 106" fill="none" stroke="#283278" stroke-width="2.6" stroke-linecap="round"/>
+        </svg>`
+      }
+    ];
+
+    /* ==================== 2. 全局視差、打字機與 OFFSET 偏移模式 ==================== */
+    let offsetMode = false;
+    function toggleOffsetMode() {
+      offsetMode = !offsetMode;
+      document.body.classList.toggle('offset-active', offsetMode);
+      const btn = document.getElementById('offsetModeBtn');
+      btn.textContent = offsetMode ? 'OFFSET 視角：開' : 'OFFSET 視角：關';
+      btn.classList.toggle('bg-[#2832FF]', offsetMode);
+      btn.classList.toggle('text-white', offsetMode);
+      btn.classList.toggle('bg-white/95', !offsetMode);
+      btn.classList.toggle('text-[#2832FF]', !offsetMode);
+      sfx(offsetMode ? 'powerup' : 'click');
+      showToast(offsetMode ? '已開啟 OFFSET 偏移視角' : '已切回標準視角');
+    }
+
+    document.addEventListener('mousemove', (e) => {
+      const x = (e.clientX / window.innerWidth - 0.5) * 28;
+      const y = (e.clientY / window.innerHeight - 0.5) * 28;
+      document.getElementById('orb1').style.transform = `translate(${x}px, ${y}px)`;
+      document.getElementById('orb2').style.transform = `translate(${-x * 1.2}px, ${-y}px)`;
+      document.getElementById('orb3').style.transform = `translate(${x * 0.8}px, ${-y * 1.1}px)`;
+      document.getElementById('orb4').style.transform = `translate(${-x * 0.6}px, ${y * 0.9}px)`;
+    });
+
+    // 模擬打字機
+    let heroShifted = false;
+    const HERO_TYPO_LINES = [
+      '「對不起，我剛才好像說錯話了……」',
+      '「收到，謝謝老爸！！（已超過收回時間）」',
+      '「對鄰居說早安，但現在已經晚上八點……」'
+    ];
+    let heroLineIdx = 0;
+    let heroCharIdx = HERO_TYPO_LINES[0].length;
+    let heroDeleting = false;
+
+    function tickHeroTypewriter() {
+      if (heroShifted) return;
+      const txtEl = document.getElementById('typingText');
+      if (!txtEl) return;
+      const currentLine = HERO_TYPO_LINES[heroLineIdx];
+
+      if (!heroDeleting) {
+        if (heroCharIdx < currentLine.length) {
+          heroCharIdx++;
+          txtEl.textContent = currentLine.slice(0, heroCharIdx);
+          setTimeout(tickHeroTypewriter, 55);
+        } else {
+          heroDeleting = true;
+          setTimeout(tickHeroTypewriter, 2200);
+        }
+      } else {
+        if (heroCharIdx > 0) {
+          heroCharIdx--;
+          txtEl.textContent = currentLine.slice(0, heroCharIdx);
+          setTimeout(tickHeroTypewriter, 25);
+        } else {
+          heroDeleting = false;
+          heroLineIdx = (heroLineIdx + 1) % HERO_TYPO_LINES.length;
+          setTimeout(tickHeroTypewriter, 300);
+        }
+      }
+    }
+    setTimeout(() => { heroDeleting = true; tickHeroTypewriter(); }, 2400);
+
+    function triggerHeroShift() {
+      heroShifted = !heroShifted;
+      const box = document.getElementById('heroChatBox');
+      const txt = document.getElementById('typingText');
+      const tag = document.getElementById('heroAlertTag');
+      const badge = document.getElementById('heroStatusBadge');
+      sfx('powerup');
+
+      if (heroShifted) {
+        box.style.transform = 'translate(14px, -6px) rotate(-1.2deg)';
+        txt.innerHTML = '「哈哈打錯字了，這就是人類真實感 ✨」';
+        tag.className = 'mt-2.5 inline-block text-[11px] font-medium bg-[#2832FF] text-white rounded-full px-3 py-0.5';
+        tag.textContent = '已成功執行 OFFSET 視角偏移';
+        badge.textContent = '已接納不完美偏移';
+        badge.style.borderColor = '#FF5E1E';
+        badge.style.color = '#FF5E1E';
+        setTimeout(() => {
+          box.style.transform = 'translate(0, 0) rotate(0deg)';
+        }, 420);
+      } else {
+        txt.innerHTML = HERO_TYPO_LINES[0];
+        tag.className = 'mt-2.5 inline-block text-[11px] font-medium bg-white/85 text-[#9E4A24] rounded-full px-3 py-0.5';
+        tag.textContent = '警告：大腦正在重播這句話第 47 遍';
+        badge.textContent = '偵測到日常小失誤';
+        badge.style.borderColor = 'rgba(40, 50, 255, 0.5)';
+        badge.style.color = '#2832FF';
+        heroCharIdx = 0;
+        heroDeleting = false;
+        tickHeroTypewriter();
+      }
+    }
+
+    function flipPainCard(cardEl) {
+      cardEl.classList.toggle('flipped');
+      sfx('click');
+    }
+
+    /* ==================== 3. 怪獸收容所渲染（無電腦選取方塊） ==================== */
+    function renderMonsters(filter = 'all') {
+      const grid = document.getElementById('monsterGrid');
+      const list = filter === 'all' ? MONSTERS : MONSTERS.filter(m => m.category === filter);
+
+      let cardsHtml = list.map(m => `
+        <div id="mcard-${m.id}" class="rounded-2xl bg-white border border-[#FF5E1E]/20 hover:border-[#FF5E1E] p-5 flex flex-col justify-between relative group transition offset-shiftable">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[11px] font-medium text-[#2832FF]">${m.catLabel}</span>
+              <div id="bubble-${m.id}" class="opacity-0 transition-opacity flex items-center gap-1.5 text-[11px] font-medium text-[#2832FF]">
+                <span class="leader-dot"></span>
+                <span class="w-4 h-[1px] bg-[#2832FF]"></span>
+                <span>${m.bubbleText}</span>
+              </div>
+            </div>
+
+            <div class="py-1 relative">
+              <div id="svg-${m.id}" onclick="interactMonster('${m.id}', '${m.animClass}')" class="anim-float cursor-pointer" title="點擊查看反應">${m.svg}</div>
+            </div>
+
+            <div class="mt-2 space-y-1">
+              <h3 class="font-bold text-base text-[#2832FF]">${m.name}</h3>
+              <p class="text-xs text-[#9E4A24] leading-relaxed">${m.tagline}</p>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-[#FF5E1E]/15 flex items-center gap-2">
+            <button onclick="interactMonster('${m.id}', '${m.animClass}')" class="flex-1 text-left text-xs font-bold text-[#FF5E1E] hover:text-[#2832FF] transition cursor-pointer">
+              ▸ ${m.actionLabel}
+            </button>
+            <button onclick="openPosterModal('${m.id}')" title="預覽系列海報" class="text-[11px] border border-[#FF5E1E]/45 text-[#9E4A24] hover:bg-[#FF5E1E] hover:text-white rounded-full px-2.5 py-0.5 transition cursor-pointer">
+              海報
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      if (filter === 'all') {
+        cardsHtml += `
+          <div class="rounded-2xl border border-[#2832FF]/25 bg-white p-5 flex flex-col justify-between relative overflow-hidden">
+            <div class="w-32 h-32 glow-square-yellow absolute -right-8 -top-8 opacity-75 pointer-events-none"></div>
+            <div class="text-center space-y-2 my-auto py-2 relative z-10">
+              <div class="font-display font-black text-6xl text-[#2832FF] leading-none select-none">?</div>
+              <h3 class="font-bold text-base text-[#FF5E1E] pt-1">抽取今日偏移處方</h3>
+              <p id="randomRxText" class="text-xs text-[#9E4A24] leading-relaxed">
+                點下方隨機領取一句給自己的偏移處方籤。
+              </p>
+            </div>
+
+            <button onclick="drawRandomPrescription()" class="mt-3 w-full pill-outline text-xs cursor-pointer relative z-10">
+              抽取 OFFSET 處方
+            </button>
+          </div>
+        `;
+      }
+
+      grid.innerHTML = cardsHtml;
+    }
+
+    function drawRandomPrescription() {
+      const m = MONSTERS[Math.floor(Math.random() * MONSTERS.length)];
+      const el = document.getElementById('randomRxText');
+      sfx('powerup');
+      if (el) {
+        el.innerHTML = `<span class="font-bold text-[#2832FF]">【${m.name}】</span><br/>${m.prescription}`;
+      }
+    }
+
+    function filterMonsters(cat, btn) {
+      sfx('click');
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderMonsters(cat);
+    }
+
+    function interactMonster(id, animClass) {
+      const svgWrap = document.getElementById(`svg-${id}`);
+      const bubble = document.getElementById(`bubble-${id}`);
+      if (!svgWrap || !bubble) return;
+      sfx('boing');
+      svgWrap.classList.remove('anim-float', 'anim-shake', 'anim-spin', 'anim-puff');
+      void svgWrap.offsetWidth;
+      svgWrap.classList.add(animClass);
+      bubble.style.opacity = '1';
+
+      setTimeout(() => {
+        svgWrap.classList.remove(animClass);
+        svgWrap.classList.add('anim-float');
+        bubble.style.opacity = '0';
+      }, 1300);
+    }
+
+    /* ==================== 4. 核心主打小遊戲：5 關多感官互動引擎 ==================== */
+    const gameState = {
+      stage: 0,
+      stress: 85,
+      scores: { ear: 0, swirl: 0, tongue: 0, eyes: 0, afro: 0, puffer: 0, cover: 0 },
+      poppedCount: 0,
+      sliderVal: 45,
+      finalMonster: null,
+      offsetIndex: 72,
+      cleanupFns: []
+    };
+
+    function registerCleanup(fn) {
+      gameState.cleanupFns.push(fn);
+    }
+
+    function runStageCleanup() {
+      while (gameState.cleanupFns.length) {
+        const fn = gameState.cleanupFns.pop();
+        try { fn(); } catch (_) {}
+      }
+    }
+
+    function spawnConfetti() {
+      const stageEl = document.getElementById('gameStage');
+      const colors = ['#FF5E1E', '#2832FF', '#FF6CA8', '#FFEE63', '#57F2FF'];
+      for (let i = 0; i < 24; i++) {
+        const piece = document.createElement('div');
+        piece.style.position = 'absolute';
+        piece.style.top = '-10px';
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.width = `${6 + Math.random() * 6}px`;
+        piece.style.height = `${6 + Math.random() * 6}px`;
+        piece.style.borderRadius = i % 2 === 0 ? '9999px' : '2px';
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.pointerEvents = 'none';
+        piece.style.zIndex = '40';
+        piece.style.animation = `confettiFall ${1.1 + Math.random() * 0.9}s cubic-bezier(0.2, 0.8, 0.3, 1) forwards`;
+        stageEl.appendChild(piece);
+        setTimeout(() => piece.remove(), 2200);
+      }
+    }
+
+    function updateHUD(stageLabel, stressDelta = 0) {
+      gameState.stress = Math.max(12, Math.min(98, gameState.stress + stressDelta));
+      document.getElementById('stageBadge').textContent = stageLabel;
+      document.getElementById('stressBar').style.width = `${gameState.stress}%`;
+      document.getElementById('stressText').textContent = `${gameState.stress}%`;
+
+      const resetBtn = document.getElementById('gameResetBtn');
+      if (resetBtn) {
+        resetBtn.classList.toggle('hidden', gameState.stage === 0);
+      }
+
+      document.querySelectorAll('#stageDots [data-dot]').forEach(dot => {
+        const n = Number(dot.dataset.dot);
+        dot.classList.remove('bg-[#FF5E1E]', 'bg-[#2832FF]', 'text-white', 'border-[#FF5E1E]', 'text-[#2832FF]');
+        if (gameState.stage === 6 || n < gameState.stage) {
+          dot.classList.add('bg-[#FF5E1E]', 'border-[#FF5E1E]', 'text-white');
+        } else if (n === gameState.stage) {
+          dot.classList.add('bg-[#2832FF]', 'text-white');
+        } else {
+          dot.classList.add('text-[#2832FF]');
+        }
+      });
+    }
+
+    function resetGame() {
+      runStageCleanup();
+      sfx('click');
+      gameState.stage = 0;
+      gameState.stress = 85;
+      gameState.poppedCount = 0;
+      gameState.sliderVal = 45;
+      Object.keys(gameState.scores).forEach(k => gameState.scores[k] = 0);
+      updateHUD('READY', 0);
+      renderGameStage();
+    }
+
+    function startGame() {
+      sfx('powerup');
+      gameState.stage = 1;
+      renderGameStage();
+    }
+
+    function renderGameStage() {
+      runStageCleanup();
+      const stageEl = document.getElementById('gameStage');
+
+      // 0: 遊戲大廳（左側介紹 + 右側 P.14 層疊漸層方塊藝術裝置）
+      if (gameState.stage === 0) {
+        updateHUD('READY', 0);
+        stageEl.innerHTML = `
+          <div class="w-full max-w-4xl grid md:grid-cols-12 gap-8 items-center">
+            <div class="md:col-span-6 space-y-5 text-left">
+              <span class="pill-outline text-xs">5 關互動挑戰 × 專屬怪獸鑑定證</span>
+              <h3 class="text-3xl sm:text-4xl font-black text-[#FF5E1E] leading-tight">
+                你的腦內怪獸是誰？<br/>
+                <span class="text-[#2832FF]">60 秒大腦偏移大作戰</span>
+              </h3>
+              <p class="text-sm text-[#9E4A24] leading-relaxed">
+                拖開尷尬對話氣泡、8 秒戳破負面念頭、解開打結舌頭、拉遠失誤放大鏡——測出住在你腦袋裡的不完美怪獸！
+              </p>
+              <div class="flex flex-wrap gap-2 text-xs text-[#2832FF]">
+                <span class="rounded-full border border-[#2832FF]/35 px-3 py-1">偏移拖曳</span>
+                <span class="rounded-full border border-[#2832FF]/35 px-3 py-1">限時連擊</span>
+                <span class="rounded-full border border-[#2832FF]/35 px-3 py-1">節點解結</span>
+                <span class="rounded-full border border-[#2832FF]/35 px-3 py-1">視角縮放</span>
+              </div>
+              <div class="pt-2">
+                <button onclick="startGame()" class="bg-[#FF5E1E] hover:bg-[#2832FF] text-white rounded-full px-9 py-4 text-base font-bold transition cursor-pointer shadow-[0_8px_24px_rgba(255,94,30,0.28)]">
+                  立即開始實驗檢測 ➔
+                </button>
+              </div>
+            </div>
+
+            <!-- P.14 層疊漸層方塊藝術裝置 -->
+            <div class="md:col-span-6 flex justify-center py-6">
+              <div class="relative w-64 h-64">
+                <div class="absolute -top-6 -left-6 w-36 h-36 bg-[#FFF1DC]/60"></div>
+                <div class="absolute -top-3 -left-3 w-36 h-36 bg-[#FFE9CC]/65"></div>
+                <div class="absolute top-0 left-0 w-36 h-36 glow-square-cyan shadow-sm"></div>
+                <div class="absolute top-12 left-12 w-36 h-36 glow-square-yellow shadow-sm"></div>
+                <div class="absolute top-24 left-24 w-36 h-36 glow-square-pink shadow-sm"></div>
+                <div class="absolute top-28 left-28 w-36 h-36 bg-[#FFF1DC]/55 -z-10"></div>
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // 第 1 關：【偏移拖曳戰】（無選取方塊，改用 P.15 柔光對話氣泡）
+      if (gameState.stage === 1) {
+        updateHUD('STAGE 01 / 05', 0);
+        stageEl.innerHTML = `
+          <div class="w-full max-w-2xl space-y-6 text-center">
+            <span class="pill-outline text-xs">第 1 關｜偏移拖曳戰：群組打錯字危機</span>
+            <h3 class="text-xl sm:text-2xl font-black text-[#FF5E1E]">你在報告群組把「謝謝老師」打成「謝謝老爸」了！</h3>
+            <p class="text-xs sm:text-sm text-[#9E4A24]">按住中間的對話氣泡，往左右或上下拖進「OFFSET 解放區」化解危機</p>
+
+            <div id="dragArena" class="relative h-60 rounded-3xl border border-[#FF5E1E]/25 bg-[#FFFCFA] flex items-center justify-center overflow-hidden select-none">
+              <div class="absolute inset-y-4 left-4 w-24 rounded-2xl glow-square-cyan opacity-75 flex items-center justify-center text-[11px] font-bold text-[#2832FF] pointer-events-none">
+                OFFSET<br/>解放區
+              </div>
+              <div class="absolute inset-y-4 right-4 w-24 rounded-2xl glow-square-pink opacity-75 flex items-center justify-center text-[11px] font-bold text-[#FF5E1E] pointer-events-none">
+                OFFSET<br/>解放區
+              </div>
+              <div class="text-xs text-[#9E4A24]/45 pointer-events-none">尷尬原點</div>
+
+              <div id="dragBox" class="glow-speech-bubble rounded-full px-6 py-3.5 font-bold text-base sm:text-lg text-[#2A2422] cursor-grab active:cursor-grabbing absolute touch-none">
+                <span id="dragDeltaBadge" class="absolute -top-6 left-1/2 -translate-x-1/2 bg-[#2832FF] text-white rounded-full text-[10px] font-display px-2.5 py-0.5 whitespace-nowrap">偏移: 0px</span>
+                「收到，謝謝老爸！！」
+              </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-2 text-xs text-[#9E4A24]">
+              <span>或者選擇你的直覺反應：</span>
+              <button onclick="finishStage1('afro')" class="underline font-bold text-[#2832FF] cursor-pointer">瘋狂傳貼圖洗版</button> /
+              <button onclick="finishStage1('puffer')" class="underline font-bold text-[#2832FF] cursor-pointer">關機裝死當沒發生</button>
+            </div>
+          </div>
+        `;
+        initStage1Drag();
+        return;
+      }
+
+      // 第 2 關：【手速連擊戰】
+      if (gameState.stage === 2) {
+        updateHUD('STAGE 02 / 05', -10);
+        gameState.poppedCount = 0;
+        stageEl.innerHTML = `
+          <div class="w-full max-w-2xl space-y-5 text-center">
+            <div class="flex items-center justify-between gap-2">
+              <span class="pill-outline text-xs">第 2 關｜手速連擊戰：大耳複讀機發作</span>
+              <span id="bubbleTimer" class="font-display font-bold text-base border border-[#FF5E1E] text-[#FF5E1E] px-3 py-0.5 rounded-full">08.0s</span>
+            </div>
+            <h3 class="text-lg sm:text-xl font-black text-[#FF5E1E]">8 秒內點擊抵銷所有腦內負面念頭氣泡！</h3>
+            <div id="bubbleArena" class="relative h-64 rounded-3xl border border-[#FF5E1E]/25 bg-white overflow-hidden select-none"></div>
+            <div class="flex justify-center items-center gap-4 text-xs font-medium text-[#9E4A24]">
+              <span>已抵銷焦慮念頭：<span id="poppedCounter" class="text-[#2832FF] text-base font-display font-bold">0</span> / 9 顆</span>
+              <span id="comboTag" class="hidden rounded-full border border-[#2832FF] text-[#2832FF] px-2.5 py-0.5 font-display font-bold">COMBO!</span>
+            </div>
+          </div>
+        `;
+        initStage2Bubbles();
+        return;
+      }
+
+      // 第 3 關：【節點解結戰】（無電腦選取方塊，改用 P.16 圓形柔光節點）
+      if (gameState.stage === 3) {
+        updateHUD('STAGE 03 / 05', -12);
+        untiedCount = 0;
+        stageEl.innerHTML = `
+          <div class="w-full max-w-2xl space-y-6 text-center">
+            <span class="pill-outline text-xs">第 3 關｜節點解結戰：全場冷場 3 秒鐘</span>
+            <h3 class="text-xl sm:text-2xl font-black text-[#FF5E1E]">聚會講冷笑話沒人笑，「打結舌頭怪」把你的舌頭綁成死結了！</h3>
+            <p class="text-xs sm:text-sm font-medium text-[#2832FF]">依序點擊解開這 3 個圓形節點，幫舌頭恢復自由</p>
+
+            <div class="rounded-3xl border border-[#FF5E1E]/25 p-7 space-y-6 bg-white">
+              <div id="knotProgress" class="flex justify-center items-center gap-3 sm:gap-6">
+                <button onclick="untieKnot(this, 1)" class="knot-btn w-20 h-20 rounded-full glow-square-pink border border-[#FF6CA8] flex flex-col items-center justify-center font-bold text-xs text-[#2A2422] hover:scale-105 transition cursor-pointer">
+                  <span>結點 01</span><span class="text-[11px] font-normal mt-1">點擊解開</span>
+                </button>
+                <span class="w-8 h-[1.5px] bg-[#2832FF]/45"></span>
+                <button onclick="untieKnot(this, 2)" class="knot-btn w-20 h-20 rounded-full glow-square-yellow border border-[#F29F29] flex flex-col items-center justify-center font-bold text-xs text-[#2A2422] hover:scale-105 transition cursor-pointer">
+                  <span>結點 02</span><span class="text-[11px] font-normal mt-1">點擊解開</span>
+                </button>
+                <span class="w-8 h-[1.5px] bg-[#2832FF]/45"></span>
+                <button onclick="untieKnot(this, 3)" class="knot-btn w-20 h-20 rounded-full glow-square-cyan border border-[#2832FF]/50 flex flex-col items-center justify-center font-bold text-xs text-[#2A2422] hover:scale-105 transition cursor-pointer">
+                  <span>結點 03</span><span class="text-[11px] font-normal mt-1">點擊解開</span>
+                </button>
+              </div>
+
+              <div id="stage3Choices" class="hidden pt-4 border-t border-[#FF5E1E]/15 space-y-3">
+                <p class="text-xs font-bold text-[#9E4A24]">舌頭解開了！接下來你決定：</p>
+                <div class="grid sm:grid-cols-3 gap-3">
+                  <button onclick="finishStage3('tongue')" class="rounded-2xl border border-[#FF5E1E] p-3 text-xs font-medium text-[#9E4A24] hover:bg-[#FF5E1E] hover:text-white transition cursor-pointer">
+                    A. 順勢自嘲「這冷氣夠強喔哈哈」
+                  </button>
+                  <button onclick="finishStage3('eyes')" class="rounded-2xl border border-[#2832FF] p-3 text-xs font-medium text-[#2832FF] hover:bg-[#2832FF] hover:text-white transition cursor-pointer">
+                    B. 微笑喝水，默默把眼神飄開
+                  </button>
+                  <button onclick="finishStage3('cover')" class="rounded-2xl border border-[#FF6CA8] p-3 text-xs font-medium text-[#FF6CA8] hover:bg-[#FF6CA8] hover:text-white transition cursor-pointer">
+                    C. 捂嘴懊悔剛才幹嘛開口
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // 第 4 關：【鏡頭縮放戰】
+      if (gameState.stage === 4) {
+        updateHUD('STAGE 04 / 05', -12);
+        stage4Done = false;
+        stageEl.innerHTML = `
+          <div class="w-full max-w-2xl space-y-6 text-center">
+            <span class="pill-outline text-xs">第 4 關｜鏡頭縮放戰：放大錯誤檢查器</span>
+            <h3 class="text-xl sm:text-2xl font-black text-[#FF5E1E]">上台報告不小心唸錯一個字，你的大腦正用 1000% 放大鏡盯著它！</h3>
+            <p class="text-xs sm:text-sm text-[#9E4A24]">拖動下方滑桿，把倍率從 <strong class="text-[#2832FF]">1000% 往左拉遠到 150% 以下</strong>，看看真實世界</p>
+
+            <div class="relative h-52 rounded-3xl border border-[#FF5E1E]/25 bg-white flex flex-col items-center justify-center overflow-hidden p-4">
+              <div id="zoomWorldProps" class="absolute inset-0 pointer-events-none opacity-0 transition-opacity duration-300 flex items-center justify-between px-8 text-xs font-medium text-[#9E4A24]">
+                <div class="space-y-5 text-left"><div>● 同學在滑手機</div><div>● 有人正在喝咖啡</div></div>
+                <div class="space-y-5 text-right"><div>● 老師點點頭放空</div><div>● 窗外天氣很好</div></div>
+              </div>
+
+              <div id="zoomMistake" class="font-black text-[#FF5E1E] transition-transform duration-100 relative z-10" style="transform: scale(2.2);">
+                「把『專題』唸破音了！！」
+              </div>
+              <div id="zoomWorldHint" class="mt-4 text-xs font-medium text-[#2832FF] border border-[#2832FF]/50 rounded-full bg-white px-4 py-1 opacity-0 transition-opacity relative z-10">
+                鏡頭拉遠後：其實大家都在忙自己的事，根本沒人在意那個字！
+              </div>
+            </div>
+
+            <div class="max-w-md mx-auto space-y-2">
+              <div class="flex justify-between text-xs font-display font-medium text-[#9E4A24]">
+                <span>10% 世界視角</span>
+                <span id="zoomLabel" class="text-[#2832FF] font-bold">放大倍率：950%</span>
+                <span>1000% 焦慮顯微鏡</span>
+              </div>
+              <input id="zoomSlider" type="range" min="1" max="100" value="95" oninput="handleZoomSlide(this.value)" class="w-full" />
+            </div>
+
+            <div id="stage4NextWrap" class="hidden">
+              <button onclick="finishStage4()" class="bg-[#2832FF] hover:bg-[#FF5E1E] text-white rounded-full px-7 py-2.5 text-sm font-bold transition cursor-pointer">
+                已看清真實比例・前往最後一關 ➔
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // 第 5 關：【標準校準器】
+      if (gameState.stage === 5) {
+        updateHUD('STAGE 05 / 05', -12);
+        stageEl.innerHTML = `
+          <div class="w-full max-w-2xl space-y-6 text-center">
+            <span class="pill-outline text-xs">第 5 關｜標準校準器：調出今日偏移度</span>
+            <h3 class="text-xl sm:text-2xl font-black text-[#FF5E1E]">拖動滑桿，把緊繃的「100% 完美主義」偏移到你最舒服的位置</h3>
+
+            <div class="rounded-3xl border border-[#FF5E1E]/25 p-8 space-y-5 bg-white relative overflow-hidden">
+              <div class="w-36 h-36 glow-square-yellow absolute -right-10 -top-10 opacity-65 pointer-events-none"></div>
+              <div id="moodFace" class="font-display font-black text-4xl text-[#2832FF] relative z-10">45%</div>
+              <div id="moodLabel" class="font-bold text-sm sm:text-base text-[#9E4A24] relative z-10">目前刻度：45%（剛剛好的人類偏移狀態）</div>
+              <input id="stdSlider" type="range" min="5" max="100" value="45" oninput="handleStdSlide(this.value)" class="w-full max-w-md relative z-10" />
+              <div class="flex justify-between max-w-md mx-auto text-[11px] text-[#9E4A24] relative z-10">
+                <span>5% 徹底放飛</span>
+                <span>50% 偏移剛剛好</span>
+                <span>100% 緊繃完美控</span>
+              </div>
+            </div>
+
+            <button onclick="finishGame()" class="bg-[#FF5E1E] hover:bg-[#2832FF] text-white rounded-full px-8 py-3.5 text-sm sm:text-base font-bold transition cursor-pointer">
+              生成我的 OFFSET 角色鑑定證 ➔
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      // 04. 分數／總評／解析（無電腦選取方塊，改用純淨圓角細線＋P.14 漸層光暈）
+      if (gameState.stage === 6) {
+        const m = gameState.finalMonster;
+        updateHUD('COMPLETE', -15);
+        spawnConfetti();
+        sfx('win');
+        stageEl.innerHTML = `
+          <div class="w-full max-w-4xl grid md:grid-cols-12 gap-8 items-center relative z-10">
+            <div class="md:col-span-5 flex justify-center">
+              <div class="w-72 rounded-3xl border border-[#FF5E1E]/40 bg-white p-5 relative overflow-hidden shadow-[0_14px_34px_rgba(40,50,255,0.08)]">
+                <div class="w-40 h-40 ${m.glowClass} absolute -right-8 -top-8 opacity-75 pointer-events-none"></div>
+
+                <div class="flex justify-between items-center text-[10px] font-display font-bold border-b border-[#FF5E1E]/25 pb-2 relative z-10 text-[#2832FF]">
+                  <span>OFFSET // 鑑定證</span>
+                  <span>INDEX ${gameState.offsetIndex}%</span>
+                </div>
+
+                <div class="my-4 text-center relative z-10">
+                  <span class="pill-outline text-[10px] px-2.5 py-0.5">${m.catLabel}</span>
+                  <div class="my-3 anim-float">${m.svg}</div>
+                  <div class="text-[11px] text-[#9E4A24]">你的腦內守護怪獸</div>
+                  <h4 class="text-2xl font-black mt-0.5 text-[#FF5E1E]">${m.name}</h4>
+                </div>
+
+                <div class="rounded-2xl border border-[#FF5E1E]/25 bg-white/95 p-3 text-left space-y-2 text-xs relative z-10">
+                  <div>
+                    <span class="font-bold text-[#2832FF]">● 腦內慣性：</span>
+                    <span class="text-[#9E4A24]">${m.reaction}</span>
+                  </div>
+                  <div>
+                    <span class="font-bold text-[#FF5E1E]">● 偏移處方：</span>
+                    <span class="text-[#2A2422] font-medium">${m.prescription}</span>
+                  </div>
+                </div>
+
+                <div class="mt-3 pt-2 border-t border-[#2832FF]/15 flex justify-between items-center text-[10px] font-display text-[#9E4A24]">
+                  <span>OFFSET LAB</span>
+                  <span>偏離預設，重新觀看</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="md:col-span-7 space-y-5 text-left">
+              <span class="pill-outline text-xs">檢測完成｜今日偏移指數 ${gameState.offsetIndex}%</span>
+              <h3 class="text-2xl sm:text-3xl font-black text-[#FF5E1E]">
+                原來你腦袋裡住著一隻<span class="text-[#2832FF] underline decoration-[#FF5E1E]/50">${m.name}</span>！
+              </h3>
+              <div class="rounded-2xl border border-[#FF5E1E]/30 p-4 text-sm leading-relaxed space-y-2">
+                <p class="text-[#9E4A24]"><strong class="text-[#2832FF]">【心理狀態總評】</strong>${m.reaction}</p>
+                <p class="text-[#2A2422]"><strong class="text-[#FF5E1E]">【OFFSET 處方籤】</strong>${m.prescription}</p>
+              </div>
+
+              <button type="button" onclick="openPosterModal('${m.id}')" class="w-full text-left rounded-2xl border border-[#2832FF]/45 hover:bg-[#F7F8FF] p-4 flex items-center justify-between gap-4 transition group cursor-pointer">
+                <div>
+                  <span class="text-[10px] font-display font-bold text-[#2832FF]">POSTER SERIES // 點擊檢視系列海報</span>
+                  <div class="font-bold text-sm text-[#FF5E1E] mt-0.5">《OFFSET 系列海報：${m.name}篇》</div>
+                  <p class="text-xs text-[#9E4A24] mt-1">以生活中常見的失誤為題材，用視覺變形與漸層色塊呈現心理狀態。</p>
+                </div>
+                <div class="relative w-14 h-16 shrink-0">
+                  <div class="w-10 h-10 glow-square-cyan absolute top-0 left-0"></div>
+                  <div class="w-10 h-10 glow-square-yellow absolute top-2 left-2"></div>
+                  <div class="w-10 h-10 glow-square-pink absolute top-4 left-4"></div>
+                </div>
+              </button>
+
+              <div class="flex flex-wrap gap-3 pt-1">
+                <button onclick="downloadCertificate()" class="bg-[#FF5E1E] hover:bg-[#2832FF] text-white rounded-full px-6 py-2.5 text-sm font-bold transition cursor-pointer">
+                  下載鑑定證圖卡 (PNG)
+                </button>
+                <button onclick="shareResultText()" class="pill-outline text-sm cursor-pointer">
+                  複製結果分享給朋友
+                </button>
+                <button onclick="resetGame()" class="text-xs font-bold text-[#9E4A24] hover:text-[#FF5E1E] px-3 py-2 underline cursor-pointer">
+                  再玩一次
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    /* --- 第 1 關拖曳邏輯 --- */
+    function initStage1Drag() {
+      const box = document.getElementById('dragBox');
+      const deltaBadge = document.getElementById('dragDeltaBadge');
+      let isDragging = false, startX = 0, startY = 0, finished = false;
+
+      const onDown = (e) => {
+        if (finished) return;
+        isDragging = true;
+        const pt = e.touches ? e.touches[0] : e;
+        startX = pt.clientX;
+        startY = pt.clientY;
+        sfx('click');
+      };
+
+      const onMove = (e) => {
+        if (!isDragging || finished) return;
+        const pt = e.touches ? e.touches[0] : e;
+        const dx = pt.clientX - startX;
+        const dy = pt.clientY - startY;
+        box.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx * 0.04}deg)`;
+        if (deltaBadge) {
+          deltaBadge.textContent = `偏移: ${dx > 0 ? '+' : ''}${Math.round(dx)}px`;
+        }
+
+        if (Math.abs(dx) > 95 || Math.abs(dy) > 65) {
+          isDragging = false;
+          finished = true;
+          box.innerHTML = '成功偏移！「哈哈太親切打錯字啦～」';
+          sfx('powerup');
+          showToast('漂亮！成功把尷尬訊息拖離原位');
+          const picked = dx < 0 ? 'eyes' : 'ear';
+          const t = setTimeout(() => finishStage1(picked), 650);
+          registerCleanup(() => clearTimeout(t));
+        }
+      };
+
+      const onUp = () => {
+        if (!finished && isDragging) {
+          box.style.transform = 'translate(0px, 0px) rotate(0deg)';
+          if (deltaBadge) deltaBadge.textContent = '偏移: 0px';
+        }
+        isDragging = false;
+      };
+
+      box.addEventListener('mousedown', onDown);
+      box.addEventListener('touchstart', onDown, { passive: true });
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('touchmove', onMove, { passive: true });
+      window.addEventListener('mouseup', onUp);
+      window.addEventListener('touchend', onUp);
+
+      registerCleanup(() => {
+        finished = true;
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('touchmove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        window.removeEventListener('touchend', onUp);
+      });
+    }
+
+    function finishStage1(monsterKey) {
+      sfx('click');
+      gameState.scores[monsterKey] += 2;
+      gameState.stage = 2;
+      renderGameStage();
+    }
+
+    /* --- 第 2 關戳破泡泡邏輯 --- */
+    function initStage2Bubbles() {
+      const arena = document.getElementById('bubbleArena');
+      const timerEl = document.getElementById('bubbleTimer');
+      const counterEl = document.getElementById('poppedCounter');
+      const comboTag = document.getElementById('comboTag');
+      const thoughts = ['他一定討厭我', '好丟臉啊', '完了完了', '我怎麼這麼笨', '大家都在笑我', '剛才好尷尬', '想挖地洞鑽進去', '完蛋扣分了', '剛剛沒發揮好'];
+      const goodStickers = ['小事啦', '沒人在意', '放過自己', '重新定位'];
+      const glowStyles = [
+        'radial-gradient(circle, #FFF 15%, #FFB3D1 70%, #FF6CA8 100%)',
+        'radial-gradient(circle, #FFF 15%, #9CF9FF 70%, #57F2FF 100%)',
+        'radial-gradient(circle, #FFF 15%, #FFF5A6 70%, #FFEE63 100%)',
+        'radial-gradient(circle, #FFF 15%, #FFC4A8 70%, #FF8C5A 100%)'
+      ];
+      let ended = false;
+
+      for (let i = 0; i < 9; i++) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'absolute text-[#2A2422] px-4 py-1.5 rounded-full text-xs font-bold hover:scale-110 transition cursor-pointer shadow-sm';
+        b.style.background = glowStyles[i % glowStyles.length];
+        b.style.left = `${6 + (i % 3) * 31 + Math.random() * 6}%`;
+        b.style.top = `${10 + Math.floor(i / 3) * 30 + Math.random() * 6}%`;
+        b.textContent = thoughts[i % thoughts.length];
+        b.onclick = () => {
+          if (b.dataset.popped || ended) return;
+          b.dataset.popped = '1';
+          sfx('pop');
+          gameState.poppedCount++;
+          counterEl.textContent = gameState.poppedCount;
+          if (gameState.poppedCount >= 3 && comboTag) {
+            comboTag.classList.remove('hidden');
+            comboTag.textContent = `COMBO x${gameState.poppedCount}`;
+          }
+          b.style.background = '#2832FF';
+          b.style.color = '#FFFFFF';
+          b.textContent = goodStickers[gameState.poppedCount % goodStickers.length];
+
+          const popFx = document.createElement('span');
+          popFx.className = 'float-feedback text-xs text-[#FF5E1E]';
+          popFx.style.left = b.style.left;
+          popFx.style.top = b.style.top;
+          popFx.textContent = '+1 抵銷';
+          arena.appendChild(popFx);
+          setTimeout(() => popFx.remove(), 650);
+
+          setTimeout(() => b.classList.add('bubble-popping'), 200);
+
+          if (gameState.poppedCount >= 9) {
+            ended = true;
+            clearInterval(interval);
+            sfx('powerup');
+            showToast('全數清空！超強手速抵銷焦慮');
+            const t = setTimeout(completeStage2, 420);
+            registerCleanup(() => clearTimeout(t));
+          }
+        };
+        arena.appendChild(b);
+      }
+
+      let timeLeft = 8.0;
+      const interval = setInterval(() => {
+        if (ended) return;
+        timeLeft -= 0.1;
+        if (timeLeft <= 0) {
+          ended = true;
+          clearInterval(interval);
+          completeStage2();
+        } else {
+          timerEl.textContent = `${timeLeft.toFixed(1)}s`;
+        }
+      }, 100);
+
+      registerCleanup(() => {
+        ended = true;
+        clearInterval(interval);
+      });
+    }
+
+    function completeStage2() {
+      if (gameState.poppedCount >= 8) gameState.scores.afro += 2;
+      else if (gameState.poppedCount >= 4) gameState.scores.ear += 2;
+      else gameState.scores.swirl += 2;
+      gameState.stage = 3;
+      renderGameStage();
+    }
+
+    /* --- 第 3 關解開節點邏輯 --- */
+    let untiedCount = 0;
+    function untieKnot(btn, idx) {
+      if (btn.dataset.done) return;
+      btn.dataset.done = '1';
+      untiedCount++;
+      sfx('pop');
+      btn.style.background = '#2832FF';
+      btn.style.color = '#FFFFFF';
+      btn.style.borderColor = '#2832FF';
+      btn.innerHTML = `<span>結點 0${idx}</span><span class="text-[11px] font-normal mt-1">已解開</span>`;
+      if (untiedCount >= 3) {
+        untiedCount = 0;
+        sfx('powerup');
+        document.getElementById('stage3Choices').classList.remove('hidden');
+      }
+    }
+
+    function finishStage3(monsterKey) {
+      sfx('click');
+      gameState.scores[monsterKey] += 3;
+      gameState.stage = 4;
+      renderGameStage();
+    }
+
+    /* --- 第 4 關鏡頭縮放邏輯 --- */
+    let stage4Done = false;
+    function handleZoomSlide(val) {
+      const mistakeEl = document.getElementById('zoomMistake');
+      const hintEl = document.getElementById('zoomWorldHint');
+      const propsEl = document.getElementById('zoomWorldProps');
+      const labelEl = document.getElementById('zoomLabel');
+      const nextWrap = document.getElementById('stage4NextWrap');
+      const scale = 0.35 + (val / 100) * 2.0;
+      const pct = Math.round((val / 100) * 1000);
+      mistakeEl.style.transform = `scale(${scale})`;
+      labelEl.textContent = `放大倍率：${pct}%`;
+
+      if (propsEl) {
+        propsEl.style.opacity = val <= 35 ? String((35 - val) / 35) : '0';
+      }
+
+      if (val <= 15 && !stage4Done) {
+        stage4Done = true;
+        sfx('powerup');
+        hintEl.style.opacity = '1';
+        mistakeEl.style.color = '#2832FF';
+        if (nextWrap) nextWrap.classList.remove('hidden');
+        showToast('視角成功拉遠！小失誤變超小');
+      }
+    }
+
+    function finishStage4() {
+      sfx('click');
+      gameState.scores.cover += 2;
+      gameState.scores.eyes += 1;
+      gameState.stage = 5;
+      renderGameStage();
+    }
+
+    /* --- 第 5 關標準校準滑桿 --- */
+    function handleStdSlide(val) {
+      gameState.sliderVal = Number(val);
+      const face = document.getElementById('moodFace');
+      const label = document.getElementById('moodLabel');
+      face.textContent = `${val}%`;
+      if (val > 75) {
+        face.style.color = '#FF5E1E';
+        label.textContent = `目前刻度：${val}%（高度緊繃完美主義）`;
+      } else if (val > 35) {
+        face.style.color = '#2832FF';
+        label.textContent = `目前刻度：${val}%（剛剛好的人類偏移狀態）`;
+      } else {
+        face.style.color = '#9E4A24';
+        label.textContent = `目前刻度：${val}%（徹底放飛自我模式）`;
+      }
+    }
+
+    /* --- 結算邏輯 --- */
+    function finishGame() {
+      if (gameState.sliderVal > 75) gameState.scores.swirl += 3;
+      else if (gameState.sliderVal >= 35) gameState.scores.tongue += 1;
+      else gameState.scores.puffer += 3;
+
+      let bestId = 'swirl';
+      let maxScore = -1;
+      for (const [k, v] of Object.entries(gameState.scores)) {
+        if (v > maxScore) {
+          maxScore = v;
+          bestId = k;
+        }
+      }
+      gameState.finalMonster = MONSTERS.find(m => m.id === bestId) || MONSTERS[1];
+      gameState.offsetIndex = Math.min(99, Math.max(42, Math.round(50 + gameState.poppedCount * 3 + (100 - gameState.sliderVal) * 0.25)));
+      gameState.stage = 6;
+      renderGameStage();
+    }
+
+    /* --- P.14 系列海報彩蛋互動預覽彈窗 --- */
+    function openPosterModal(monsterId) {
+      const m = MONSTERS.find(item => item.id === monsterId) || MONSTERS[0];
+      sfx('powerup');
+      const body = document.getElementById('posterPreviewBody');
+      body.innerHTML = `
+        <div class="bg-white p-5 relative overflow-hidden text-center space-y-4 rounded-2xl">
+          <div class="w-40 h-40 glow-square-cyan absolute -top-12 -left-12 opacity-60 pointer-events-none"></div>
+          <div class="w-40 h-40 glow-square-yellow absolute -bottom-10 -right-10 opacity-65 pointer-events-none"></div>
+          <div class="flex justify-between items-center text-[10px] font-display font-bold border-b border-[#FF5E1E]/25 pb-2 relative z-10 text-[#2832FF]">
+            <span>OFFSET POSTER SERIES</span>
+            <span>NO.0${MONSTERS.indexOf(m) + 1}</span>
+          </div>
+          <div class="offset-wordmark text-4xl relative z-10" data-text="OFFSET">OFFSET</div>
+          <div class="py-2 anim-float relative z-10">${m.svg}</div>
+          <div class="text-sm font-black text-[#FF5E1E] relative z-10">${m.name}｜${m.catLabel}</div>
+          <p class="text-xs font-medium text-[#9E4A24] rounded-2xl border border-[#FF5E1E]/25 bg-white/90 p-3 text-left leading-relaxed relative z-10">
+            「${m.prescription}」
+          </p>
+          <div class="text-[10px] font-display text-[#2832FF] pt-1 relative z-10">
+            偏離預設，重新觀看 // OFFSET LAB
+          </div>
+        </div>
+      `;
+      const modal = document.getElementById('posterModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePosterModal() {
+      const modal = document.getElementById('posterModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      sfx('click');
+    }
+
+    /* --- 繪製並下載 9:16 專屬角色鑑定證 PNG（純白圓角設計，無選取方塊） --- */
+    function downloadCertificate() {
+      const m = gameState.finalMonster;
+      if (!m) return;
+      sfx('powerup');
+      const canvas = document.getElementById('certCanvas');
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, 720, 1280);
+
+      // P.14 柔光漸層方塊背景
+      const g1 = ctx.createRadialGradient(540, 260, 10, 540, 260, 260);
+      g1.addColorStop(0, '#FFFFFF');
+      g1.addColorStop(0.55, m.color);
+      g1.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g1;
+      ctx.fillRect(280, 40, 400, 440);
+
+      // 乾淨圓角橘紅細線外框
+      ctx.strokeStyle = 'rgba(255, 94, 30, 0.45)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(56, 60, 608, 1160, 36);
+      ctx.stroke();
+
+      ctx.fillStyle = '#FF5E1E';
+      ctx.font = 'italic bold 38px "Space Grotesk", sans-serif';
+      ctx.fillText('OFFSET', 96, 134);
+
+      ctx.fillStyle = '#2832FF';
+      ctx.font = 'bold 26px "Space Grotesk", sans-serif';
+      ctx.fillText(`INDEX ${gameState.offsetIndex}%`, 465, 132);
+
+      ctx.strokeStyle = '#FF5E1E';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(96, 175, 190, 44, 22);
+      ctx.stroke();
+      ctx.fillStyle = '#2832FF';
+      ctx.font = 'bold 22px "Noto Sans TC", sans-serif';
+      ctx.fillText(m.catLabel, 128, 205);
+
+      ctx.fillStyle = '#FF5E1E';
+      ctx.font = '900 54px "Noto Sans TC", sans-serif';
+      ctx.fillText(m.name, 96, 305);
+
+      const svgBlob = new Blob([m.svg], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      img.onload = () => {
+        ctx.drawImage(img, 185, 345, 340, 290);
+        URL.revokeObjectURL(url);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.beginPath();
+        ctx.roundRect(96, 680, 528, 390, 24);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 94, 30, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#2832FF';
+        ctx.font = 'bold 24px "Noto Sans TC", sans-serif';
+        ctx.fillText('● 腦內慣性反應', 126, 735);
+        ctx.fillStyle = '#9E4A24';
+        ctx.font = '500 23px "Noto Sans TC", sans-serif';
+        wrapCanvasText(ctx, m.reaction, 126, 780, 468, 38);
+
+        ctx.fillStyle = '#FF5E1E';
+        ctx.font = 'bold 24px "Noto Sans TC", sans-serif';
+        ctx.fillText('● OFFSET 處方籤', 126, 920);
+        ctx.fillStyle = '#2A2422';
+        ctx.font = '700 23px "Noto Sans TC", sans-serif';
+        wrapCanvasText(ctx, m.prescription, 126, 965, 468, 38);
+
+        ctx.fillStyle = '#9E4A24';
+        ctx.font = '500 20px "Noto Sans TC", sans-serif';
+        ctx.fillText('OFFSET｜偏離預設，重新觀看', 96, 1150);
+
+        const link = document.createElement('a');
+        link.download = `OFFSET_${m.name}_鑑定證.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('已下載你的專屬怪獸鑑定證圖卡');
+      };
+      img.src = url;
+    }
+
+    function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+      let line = '';
+      for (let n = 0; n < text.length; n++) {
+        const testLine = line + text[n];
+        if (ctx.measureText(testLine).width > maxWidth && n > 0) {
+          ctx.fillText(line, x, y);
+          line = text[n];
+          y += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line, x, y);
+    }
+
+    function shareResultText() {
+      sfx('click');
+      const name = gameState.finalMonster ? gameState.finalMonster.name : '漩渦大腦袋';
+      const text = `我剛在《OFFSET 大腦偏移大作戰》測出腦袋裡住著一隻【${name}】，今日偏移指數 ${gameState.offsetIndex}%！快來測測你的日常失誤怪獸 👉 ${window.location.href}`;
+      navigator.clipboard?.writeText(text);
+      showToast('已複製專屬分享文案，快貼給朋友吧');
+    }
+
+    /* ==================== 5. 不完美樹洞（P.5 切角漸層卡片＋細線偏移外框） ==================== */
+    const STORAGE_KEY = 'offset_lab_sticky_notes_v1';
+    const NOTE_THEMES = {
+      pink: {
+        bg: 'linear-gradient(135deg, #F89EAE 0%, #F58495 100%)',
+        border: '#FF9EAA',
+        text: '#FFFFFF',
+        numColor: '#2832FF'
+      },
+      orange: {
+        bg: 'linear-gradient(135deg, #FF8E63 0%, #FF6B35 100%)',
+        border: '#FF8C5A',
+        text: '#FFFFFF',
+        numColor: '#2832FF'
+      },
+      yellow: {
+        bg: 'linear-gradient(135deg, #FFF3AE 0%, #FCE07B 100%)',
+        border: '#F29F29',
+        text: '#2A2422',
+        numColor: '#2832FF'
+      },
+      cyan: {
+        bg: 'linear-gradient(135deg, #B5F7FF 0%, #6CE8F7 100%)',
+        border: '#2832FF',
+        text: '#2A2422',
+        numColor: '#2832FF'
+      }
+    };
+
+    let selectedNoteColor = 'pink';
+    const DEFAULT_STICKY_NOTES = [
+      { id: 1, emoji: '🎀', monster: '打結舌頭怪', theme: 'pink', text: '剛剛在電梯裡對鄰居說「早安」，結果現在是晚上八點……', pat: 42, meToo: 19 },
+      { id: 2, emoji: '💥', monster: '驚嚇爆炸頭', theme: 'orange', text: '把要傳給閨蜜的訊息差點按到班群發送，心跳直接停三秒！', pat: 88, meToo: 53 },
+      { id: 3, emoji: '🐡', monster: '憋話河豚君', theme: 'yellow', text: '剪頭髮剪太短，設計師問我滿意嗎，我笑著說超好看回家偷哭', pat: 65, meToo: 31 },
+      { id: 4, emoji: '👂', monster: '大耳複讀機', theme: 'cyan', text: '報告時把專題唸破音，現在腦袋還在杜比環繞重播那個破音', pat: 51, meToo: 27 }
+    ];
+
+    function normalizeTheme(n) {
+      if (n.theme && NOTE_THEMES[n.theme]) return n.theme;
+      if (n.color === '#FEFF9C' || n.color === '#FFF6B3') return 'yellow';
+      if (n.color === '#E6EEFF' || n.color === '#E4F4FF') return 'cyan';
+      if (n.color === '#FFE8DF' || n.color === '#E3FAEE') return 'orange';
+      return 'pink';
+    }
+
+    function loadStickyNotes() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) {
+            return parsed.map(n => ({ ...n, theme: normalizeTheme(n) }));
+          }
+        }
+      } catch (_) {}
+      return DEFAULT_STICKY_NOTES.map(n => ({ ...n }));
+    }
+
+    function saveStickyNotes() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(STICKY_NOTES));
+      } catch (_) {}
+    }
+
+    const STICKY_NOTES = loadStickyNotes();
+
+    function selectNoteColor(btn) {
+      sfx('click');
+      document.querySelectorAll('#colorPicker button').forEach(b => b.classList.remove('ring-2', 'ring-[#2832FF]'));
+      btn.classList.add('ring-2', 'ring-[#2832FF]');
+      selectedNoteColor = btn.dataset.color;
+    }
+
+    function updateNoteCharCount(input) {
+      const el = document.getElementById('noteCharCount');
+      if (el) el.textContent = `${input.value.length}/38`;
+    }
+
+    function renderStickyWall() {
+      const wall = document.getElementById('stickyWall');
+      wall.innerHTML = STICKY_NOTES.map((n, idx) => {
+        const t = NOTE_THEMES[normalizeTheme(n)];
+        const num = String(idx + 1).padStart(2, '0');
+        return `
+          <div class="chamfer-offset-card pt-3 pr-3">
+            <svg class="card-wireframe w-full h-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <polygon points="0,0 62,0 86,24 100,100 0,100" fill="none" stroke="${t.border}" stroke-width="1.2" vector-effect="non-scaling-stroke" />
+            </svg>
+            <div class="card-fill p-5 pr-8 min-h-[172px] flex flex-col justify-between z-10" style="background:${t.bg}; color:${t.text};">
+              <div>
+                <div class="flex items-center gap-2 text-xs font-bold mb-2">
+                  <span class="font-display text-base font-bold" style="color:${t.numColor}; -webkit-text-stroke: 0.7px ${t.numColor};">${num}</span>
+                  <span>${escapeHtml(n.monster)}</span>
+                </div>
+                <p class="text-xs sm:text-sm font-medium leading-relaxed my-2 break-words">「${escapeHtml(n.text)}」</p>
+              </div>
+              <div class="flex items-center gap-2 pt-3 border-t border-black/10 text-[11px] font-bold">
+                <button onclick="reactNote(${n.id}, 'pat')" class="bg-white/85 text-[#2A2422] hover:bg-[#2832FF] hover:text-white px-2.5 py-1 rounded-full transition cursor-pointer">
+                  拍拍你 ${n.pat}
+                </button>
+                <button onclick="reactNote(${n.id}, 'meToo')" class="bg-white/85 text-[#2A2422] hover:bg-[#FF5E1E] hover:text-white px-2.5 py-1 rounded-full transition cursor-pointer">
+                  我也是 ${n.meToo}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addStickyNote(e) {
+      e.preventDefault();
+      const input = document.getElementById('noteInput');
+      const select = document.getElementById('noteMonster');
+      const val = input.value.trim();
+      if (!val) return;
+      const optText = select.options[select.selectedIndex].text.split(' ');
+      const monsterObj = MONSTERS.find(m => m.id === select.value);
+      STICKY_NOTES.unshift({
+        id: Date.now(),
+        emoji: optText[0],
+        monster: optText[1],
+        theme: selectedNoteColor,
+        text: val,
+        pat: 1,
+        meToo: 1
+      });
+      saveStickyNotes();
+      input.value = '';
+      updateNoteCharCount(input);
+      renderStickyWall();
+      sfx('powerup');
+      showToast(monsterObj ? `${monsterObj.name}：這點小事沒關係啦` : '已把你的小失誤放進樹洞抵銷掉了');
+    }
+
+    function reactNote(id, type) {
+      const note = STICKY_NOTES.find(n => n.id === id);
+      if (note) {
+        note[type]++;
+        saveStickyNotes();
+        sfx('pop');
+        renderStickyWall();
+      }
+    }
+
+    /* ==================== 6. 小鈴鐺與共用提示 ==================== */
+    const BELL_QUOTES = [
+      '今天也允許自己有一點點小偏移吧。打錯字沒關係、說錯話也沒關係，那些都是你真實活著的證明。',
+      '100 分太累了，今天試著允許自己保留一點「偏移」的空間就好。',
+      '其實別人早就忘記那次小出糗了，現在換你把思考位置往旁邊移動 5 公分。'
+    ];
+    function openBellModal() {
+      sfx('powerup');
+      const quoteEl = document.getElementById('bellDailyQuote');
+      if (quoteEl) {
+        quoteEl.textContent = BELL_QUOTES[Math.floor(Math.random() * BELL_QUOTES.length)];
+      }
+      const modal = document.getElementById('bellModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closeBellModal() {
+      sfx('click');
+      const modal = document.getElementById('bellModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+    function copyGameLink() {
+      sfx('click');
+      const text = `原來我腦袋裡住著一隻日常失誤怪獸！快來玩《OFFSET 大腦偏移大作戰》👉 ${window.location.href}`;
+      navigator.clipboard?.writeText(text);
+      showToast('已複製測驗分享文案');
+    }
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 2400);
+    }
+
+    // 初始化渲染
+    renderMonsters();
+    renderGameStage();
+    renderStickyWall();
+  </script>
+</body>
+</html>
